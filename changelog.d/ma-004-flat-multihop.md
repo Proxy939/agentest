@@ -1,0 +1,1 @@
+- **Detection:** MA-004 now fails a flat multi-hop cycle such as A -> B -> C -> A, and still allows two round trips between the same two agents.

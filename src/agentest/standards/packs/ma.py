@@ -92,16 +92,34 @@ def _ma_003(c: Ctx, tid: str) -> R:
     return ok(not bad, "; ".join(bad[:4]) or f"within depth {max_depth} and {max_hand} handoffs")
 
 
+def _flat_multihop(delegator: dict[str, str], start: str, target: str) -> bool:
+    """A flat return through at least one other agent, such as A -> B -> C -> A.
+
+    A direct two-agent return (A -> B -> A) stays under the ping-pong rule, which allows two round trips.
+    """
+    cur, steps, seen = delegator.get(start, ""), 0, {start}
+    while cur and cur not in seen:
+        steps += 1
+        if cur == target:
+            return steps >= 2
+        seen.add(cur)
+        cur = delegator.get(cur, "")
+    return False
+
+
 @pack_rule("MA-004")
 def _ma_004(c: Ctx, tid: str) -> R:
     bad, n = [], 0
     for r in multi_runs(c):
         hs = handoffs_of(r)
         n += len(hs)
+        delegator: dict[str, str] = {}
         for a, b, s in hs:
             nested = not s["attrs"].get("agentest.handoff.source")  # an explicit delegator overrides nesting, which then proves nothing
-            if a == b or (nested and b in [x["agent"] for x in ancestors(r, s) if x["op"] == "invoke_agent"]):
+            if a == b or (nested and b in [x["agent"] for x in ancestors(r, s) if x["op"] == "invoke_agent"]) or (not nested and _flat_multihop(delegator, a, b)):
                 bad.append(f"{r.input_id}: {a} -> {b} re-enters an agent already on the chain")
+            elif b:
+                delegator[b] = a
         pairs = Counter((a, b) for a, b, _ in hs)
         # ping-pong: both directions occur and the pair exchanged control more than twice each way, counted as round trips
         # (A->B, B->A, A->B, B->A, A->B is three exchanges A->B and two B->A: the third is already a loop)

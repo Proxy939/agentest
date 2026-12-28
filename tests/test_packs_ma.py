@@ -155,6 +155,15 @@ def test_ma_loop_variants():
     a = agent({})
     assert status(a, [pingpong(3).build()], "MA-004") == "fail"
     assert status(a, [pingpong(2).build()], "MA-004") == "pass"
+    cycle = Synth("cycle", USER, root_agent="supervisor")
+    cycle.agent("billing", handoff_from="supervisor", input="x")
+    cycle.agent("shipping", handoff_from="billing", input="y")
+    cycle.agent("supervisor", handoff_from="shipping", input="z")
+    assert status(a, [cycle.answer("done").build()], "MA-004") == "fail"
+    back = Synth("back", USER, root_agent="supervisor")
+    back.agent("billing", handoff_from="supervisor", input="x")
+    back.agent("supervisor", handoff_from="billing", input="y")
+    assert status(a, [back.answer("done").build()], "MA-004") == "pass"
 
 
 def test_ma_missing_attributes_never_fail():
