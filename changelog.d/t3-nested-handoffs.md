@@ -1,0 +1,1 @@
+- **Detection:** T3-007, T3-009 and T3-011 now treat a nested `invoke_agent` span as a handoff, so a standards-only multi-agent trace is judged instead of returning n/a.
