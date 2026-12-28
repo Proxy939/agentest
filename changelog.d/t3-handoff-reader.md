@@ -1,0 +1,1 @@
+- **Detection:** T3-002, T3-007, T3-009 and T3-011 now read a nested `invoke_agent` span as a handoff and attribute a tool call to the enclosing agent when the tool span omits `gen_ai.agent.name`.
