@@ -1074,6 +1074,66 @@ def _run_duration(root: dict, attrs: dict, scope_spans: list[dict]) -> tuple[flo
     return None, False
 
 
+def _record_nested_handoffs(run: Run) -> None:
+    """A child ``invoke_agent`` span is a handoff from the nearest enclosing agent.
+
+    Span nesting is the standard signal (docs/standards/DESIGN.md). ``agentest.handoff.source`` already
+    records the same handoff, so that span is left alone. An A2A send is a delegation that returns to the
+    caller, so it is not a handoff. A nested span of the same agent is a re-invocation, not a handover.
+    A nested span whose agent name is the run's input id is the importer's turn wrapper, not a delegate.
+    """
+    by_id = {s["id"]: s for s in run.spans}
+    seen = set(run.handoffs)
+    added = []
+    for s in run.spans:
+        attrs = s.get("attrs") or {}
+        if s.get("op") != "invoke_agent" or s.get("root"):
+            continue
+        if attrs.get("agentest.handoff.source") or str(attrs.get("agentest.a2a.delegation") or "").lower() == "true":
+            continue
+        target = str(s.get("agent") or "")
+        if not target or target == run.input_id:
+            continue
+        source, cur = "", s
+        for _ in range(64):
+            parent = by_id.get(cur.get("pack_parent") or "")
+            if parent is None:
+                break
+            if parent.get("op") == "invoke_agent" and parent.get("agent"):
+                source = str(parent["agent"])
+                break
+            cur = parent
+        item = (source, target, s["t0"])
+        if source and source != target and item not in seen:
+            added.append(item)
+            seen.add(item)
+    if added:
+        run.handoffs.extend(added)
+        run.handoffs.sort(key=lambda h: h[2])
+
+
+def _tool_actor(span: dict, attrs: dict, span_by_id: dict, attrs_by_id: dict) -> str:
+    """The agent that made a tool call: the tool span's own name, else the nearest enclosing agent.
+
+    ``gen_ai.agent.name`` is optional on an ``execute_tool`` span. The enclosing ``invoke_agent`` span
+    still names the actor, which is what T3-002, T3-007, T3-009 and T3-011 read.
+    """
+    named = attrs.get("gen_ai.agent.name")
+    if named:
+        return str(named)
+    cur, seen = span.get("parentSpanId"), set()
+    while cur and cur not in seen and len(seen) < 64:
+        seen.add(cur)
+        parent = span_by_id.get(cur)
+        if parent is None:
+            break
+        parent_attrs = attrs_by_id.get(cur) or {}
+        if parent_attrs.get("gen_ai.operation.name") == "invoke_agent" and parent_attrs.get("gen_ai.agent.name"):
+            return str(parent_attrs["gen_ai.agent.name"])
+        cur = parent.get("parentSpanId")
+    return ""
+
+
 def from_otlp(doc: dict) -> Run:
     doc = lift_records(doc)
     scope_spans = [ss for rs in doc["resourceSpans"] for ss in rs["scopeSpans"]]
@@ -1106,6 +1166,8 @@ def from_otlp(doc: dict) -> Run:
     run.trace_id = root.get("traceId", "")
     run.attachments = [p for p in user_in if p.get("type") in ("uri", "blob", "file")]
     seen_calls: set[str] = set()
+    span_by_id = {s.get("spanId"): s for s in spans}
+    attrs_by_id = {s.get("spanId"): a for s, a in allattrs}
     for (s, a), (_, n) in zip(allattrs, normed, strict=True):
         t0, t1 = int(s.get("startTimeUnixNano") or 0), int(s.get("endTimeUnixNano") or s.get("startTimeUnixNano") or 0)
         run.times.append((t0, t1))
@@ -1138,14 +1200,15 @@ def from_otlp(doc: dict) -> Run:
                 # the span status says error but the result explicitly says the call succeeded: the trace contradicts
                 # itself, so the call is not counted as failed (checks that read the marker may report it as unclear)
                 err, a = False, {**a, "_status_conflict": True}
+            actor = _tool_actor(s, a, span_by_id, attrs_by_id)
             run.tools.append(ToolSpan(a.get("gen_ai.tool.name", ""), args if isinstance(args, dict) else {"_": args},
-                                      str(a.get("gen_ai.tool.call.result") or ""), bool(err), a.get("gen_ai.agent.name", ""), t0,
+                                      str(a.get("gen_ai.tool.call.result") or ""), bool(err), actor, t0,
                                       a.get("gen_ai.tool.call.id", ""), a, t1, (s.get("status") or {}).get("message", ""),
                                       status_ok=(s.get("status") or {}).get("code") in (1, "STATUS_CODE_OK")))
             seen_calls.add(a.get("gen_ai.tool.call.id", "") or f"#{len(run.tools)}")
             target = a.get(semconv()["reads"]["transfer_target"])  # execute_tool.transfer refinement: the agent handed to
             if target and not a.get("agentest.handoff.source"):
-                run.handoffs.append((a.get("gen_ai.agent.name") or ra.get("gen_ai.agent.name", ""), str(target), t0))
+                run.handoffs.append((actor or ra.get("gen_ai.agent.name", ""), str(target), t0))
         elif op == "invoke_agent" and a.get("agentest.handoff.source"):
             run.handoffs.append((a["agentest.handoff.source"], a.get("gen_ai.agent.name", ""), t0))
         elif op in CHAT_OPS:
@@ -1160,6 +1223,7 @@ def from_otlp(doc: dict) -> Run:
                                   "kind": a.get("agentest.approval.kind", ""), "dataClass": a.get("agentest.approval.data_class", ""),
                                   "purpose": a.get("agentest.approval.purpose", ""),
                                   "t": t0})
+    _record_nested_handoffs(run)
     _calls_from_messages(run, allattrs, seen_calls)
     run.turn_starts = _turn_starts(allattrs, root)
     run.root_reply_empty = _explicit_empty_reply(ra.get("gen_ai.output.messages"))
