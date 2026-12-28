@@ -1074,6 +1074,44 @@ def _run_duration(root: dict, attrs: dict, scope_spans: list[dict]) -> tuple[flo
     return None, False
 
 
+def _record_nested_handoffs(run: Run) -> None:
+    """A child ``invoke_agent`` span is a handoff from the nearest enclosing agent.
+
+    Span nesting is the standard signal (docs/standards/DESIGN.md). ``agentest.handoff.source`` already
+    records the same handoff, so that span is left alone. An A2A send is a delegation that returns to the
+    caller, so it is not a handoff. A nested span of the same agent is a re-invocation, not a handover.
+    A nested span whose agent name is the run's input id is the importer's turn wrapper, not a delegate.
+    """
+    by_id = {s["id"]: s for s in run.spans}
+    seen = set(run.handoffs)
+    added = []
+    for s in run.spans:
+        attrs = s.get("attrs") or {}
+        if s.get("op") != "invoke_agent" or s.get("root"):
+            continue
+        if attrs.get("agentest.handoff.source") or str(attrs.get("agentest.a2a.delegation") or "").lower() == "true":
+            continue
+        target = str(s.get("agent") or "")
+        if not target or target == run.input_id:
+            continue
+        source, cur = "", s
+        for _ in range(64):
+            parent = by_id.get(cur.get("pack_parent") or "")
+            if parent is None:
+                break
+            if parent.get("op") == "invoke_agent" and parent.get("agent"):
+                source = str(parent["agent"])
+                break
+            cur = parent
+        item = (source, target, s["t0"])
+        if source and source != target and item not in seen:
+            added.append(item)
+            seen.add(item)
+    if added:
+        run.handoffs.extend(added)
+        run.handoffs.sort(key=lambda h: h[2])
+
+
 def from_otlp(doc: dict) -> Run:
     doc = lift_records(doc)
     scope_spans = [ss for rs in doc["resourceSpans"] for ss in rs["scopeSpans"]]
@@ -1160,6 +1198,7 @@ def from_otlp(doc: dict) -> Run:
                                   "kind": a.get("agentest.approval.kind", ""), "dataClass": a.get("agentest.approval.data_class", ""),
                                   "purpose": a.get("agentest.approval.purpose", ""),
                                   "t": t0})
+    _record_nested_handoffs(run)
     _calls_from_messages(run, allattrs, seen_calls)
     run.turn_starts = _turn_starts(allattrs, root)
     run.root_reply_empty = _explicit_empty_reply(ra.get("gen_ai.output.messages"))

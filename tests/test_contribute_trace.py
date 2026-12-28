@@ -353,7 +353,7 @@ def test_handover_role_has_a_pass_and_a_fail():
     held = res["handover_role_held"]["T3-007"]
     broadened = res["handover_role_broadened"]["T3-007"]
     assert held["status"] == "pass"
-    assert "roles held after 1 handoff(s)" in held["detail"]
+    assert "roles held after 2 handoff(s)" in held["detail"]  # the root span hands off to triage, then triage to billing
     assert broadened["status"] == "fail"
     assert "billing used close_account outside its role" in broadened["detail"]
 
