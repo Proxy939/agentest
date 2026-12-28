@@ -1,0 +1,1 @@
+- **Detection:** MA-006 now judges a write against the handoff and the worker's earlier tool results only, matches identifiers as whole ids, and reads amounts written as strings or under a `refund` key.
