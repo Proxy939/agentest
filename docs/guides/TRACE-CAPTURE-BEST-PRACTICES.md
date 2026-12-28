@@ -80,7 +80,7 @@ If your test harness decides whether the run succeeded, record that as a `gen_ai
 
 ### 7. Handoffs in multi-agent runs
 
-Record each sub-agent as its own `invoke_agent` span nested under the agent that handed off. That nesting is the handoff. On a flat trace, set `agentest.handoff.source` on the invoked agent's span to the agent that handed off. Put `gen_ai.agent.name` on tool spans so each call is tied to the agent that made it. T3-009 reports "no handoffs recorded or no actor roles published" when neither a nested sub-agent span nor a handoff source is present, or when the roles are missing; the roles are declared beside the trace (below).
+Record each sub-agent as its own `invoke_agent` span nested under the agent that handed off. That nesting is the handoff. On a flat trace, set `agentest.handoff.source` on the invoked agent's span to the agent that handed off. A tool span nested under its `invoke_agent` span is tied to that agent even when the tool span omits `gen_ai.agent.name`. Put the name on the tool span when the call is not nested under the agent that made it. T3-009 reports "no handoffs recorded or no actor roles published" when neither a nested sub-agent span nor a handoff source is present, or when the roles are missing; the roles are declared beside the trace (below).
 
 ### 8. Conversations: one run per turn, one conversation id
 
