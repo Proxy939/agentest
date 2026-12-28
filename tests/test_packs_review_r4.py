@@ -116,7 +116,7 @@ def test_ma004_loops():
     b = t.agent("billing", input="x")
     t.agent("billing", parent=b, input="again")  # re-entry nested under itself
     assert st("MA-004", gov, t.answer("ok")) == "fail"
-    for n, expect in [(2, "pass"), (4, "pass"), (5, "fail")]:
+    for n, expect in [(1, "pass"), (2, "fail"), (4, "fail"), (5, "fail")]:
         t = Synth("pp", "go")
         seq = [("A", "B"), ("B", "A")] * 3
         for a, b in seq[:n]:

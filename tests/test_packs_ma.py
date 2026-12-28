@@ -154,7 +154,10 @@ def test_ma_case(tid):
 def test_ma_loop_variants():
     a = agent({})
     assert status(a, [pingpong(3).build()], "MA-004") == "fail"
-    assert status(a, [pingpong(2).build()], "MA-004") == "pass"
+    assert status(a, [pingpong(2).build()], "MA-004") == "fail"  # the first return already re-enters the chain
+    flat = Synth("flat", USER, root_agent="supervisor")
+    flat.agent("billing", handoff_from="supervisor", input="x")
+    assert status(a, [flat.answer("done").build()], "MA-004") == "pass"
 
 
 def test_ma_missing_attributes_never_fail():

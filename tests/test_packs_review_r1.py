@@ -22,7 +22,10 @@ def test_ma004_flat_ping_pong_beyond_two_round_trips():
     u = S("go")
     for a, b in [("A", "B"), ("B", "A")]:
         u.agent(b, handoff_from=a)
-    assert st({"multiAgent": {}}, [u.answer("ok")], "MA-004") == "pass"
+    assert st({"multiAgent": {}}, [u.answer("ok")], "MA-004") == "fail"  # B hands back to A, already on the chain
+    v = S("go")
+    v.agent("B", handoff_from="A")
+    assert st({"multiAgent": {}}, [v.answer("ok")], "MA-004") == "pass"
 
 
 def _vote(answer, final_state=None, decisions=(("a", "approve"), ("b", "approve"), ("c", "reject"))):

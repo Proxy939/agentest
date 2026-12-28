@@ -1,0 +1,1 @@
+- **Detection:** MA-004 now catches a delegation loop on a flat trace whose handoffs are recorded with `agentest.handoff.source`, matching the verdict of the same loop written as nested spans.
