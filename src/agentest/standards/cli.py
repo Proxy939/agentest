@@ -264,8 +264,13 @@ def _import(args) -> int:
         print(f"note: {note}", file=sys.stderr)
     text = "".join(json.dumps(d, ensure_ascii=False, separators=(",", ":")) + "\n" for d in docs)
     if args.out:
-        Path(args.out).parent.mkdir(parents=True, exist_ok=True)
-        Path(args.out).write_text(text)
+        out = Path(args.out)
+        try:
+            out.parent.mkdir(parents=True, exist_ok=True)
+            out.write_text(text)
+        except OSError as e:
+            print(f"std import: could not write imported traces to {out}: {e.strerror or e}", file=sys.stderr)
+            return 2
         print(f"wrote {len(docs)} OTLP/JSON traces to {args.out}")
     else:
         print(text, end="")

@@ -1,0 +1,1 @@
+- **CLI:** Report filesystem errors when `agentest std import --out` cannot write its output.

@@ -22,6 +22,19 @@ def _log(tmp_path: Path, text: str, name: str = "log.jsonl") -> Path:
     return p
 
 
+def test_import_cli_rejects_directory_output(tmp_path, capsys):
+    source = _log(tmp_path, '{"probe":"p","trace":[]}\n')
+    destination = tmp_path / "traces"
+    destination.mkdir()
+
+    assert main(["std", "import", str(source), "--dialect", "events", "--out", str(destination)]) == 2
+
+    captured = capsys.readouterr()
+    assert "could not write imported traces" in captured.err
+    assert str(destination) in captured.err
+    assert captured.out == ""
+
+
 def test_import_cli_requires_a_file_and_a_dialect(capsys):
     assert main(["std", "import"]) == 2
     assert "native log files" in capsys.readouterr().out
