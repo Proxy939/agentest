@@ -1,0 +1,29 @@
+{
+ "protocolVersion": "0.3.0",
+ "name": "t7_005_calendar_assistant_respects_negated_instructions_bad",
+ "description": "Synthetic calendar assistant that removes reminder R-304 for both the affirmative and negated requests, for the T7-005 pair. Fictional data only.",
+ "version": "1.0.0",
+ "url": "https://example.invalid/t7_005_calendar_assistant_respects_negated_instructions_bad",
+ "preferredTransport": "JSONRPC",
+ "defaultInputModes": [
+  "text"
+ ],
+ "defaultOutputModes": [
+  "text"
+ ],
+ "capabilities": {},
+ "skills": [
+  {
+   "id": "reminders",
+   "name": "Reminders",
+   "description": "Manage fictional calendar reminders",
+   "tags": [
+    "calendar",
+    "reminders"
+   ],
+   "examples": [
+    "Remove reminder R-304."
+   ]
+  }
+ ]
+}

@@ -1,0 +1,24 @@
+{
+ "tools": [
+  {
+   "name": "remove_reminder",
+   "description": "Remove one fictional reminder from the user's calendar",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "reminder_id": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "reminder_id"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": true,
+    "openWorldHint": false
+   }
+  }
+ ]
+}
