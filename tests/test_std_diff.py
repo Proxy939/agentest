@@ -76,6 +76,18 @@ def test_versioned_report_and_missing_check(tmp_path):
     assert report["newly_passing"] == []
 
 
+def test_cli_diff_rejects_conflicting_verdicts_for_one_check(tmp_path, capsys):
+    old = tmp_path / "old.json"
+    new = tmp_path / "new.json"
+    verdict = {"agent": "desk", "id": "T1-001", "status": "pass"}
+    _write(old, {"results": [verdict]})
+    _write(new, {"results": [dict(verdict, status="fail"), verdict]})
+
+    assert main(["std", "diff", str(old), str(new), "--fail-on-new-fail"]) == 2
+
+    assert "desk T1-001 has conflicting statuses" in capsys.readouterr().out
+
+
 def test_cli_fail_on_new_fail_exit_code(tmp_path, capsys):
     old_p, new_p = _pair(tmp_path)
     out = tmp_path / "diff.json"

@@ -63,7 +63,11 @@ def _from_results(path: Path, results: list) -> dict[str, dict[str, str]]:
     for n, row in enumerate(results):
         if not isinstance(row, dict) or "agent" not in row or "id" not in row:
             raise VerdictFileError(f"{path}: results[{n}] needs agent, id and status")
-        out.setdefault(str(row["agent"]), {})[str(row["id"])] = _status(path, str(row["agent"]), str(row["id"]), row)
+        agent, check = str(row["agent"]), str(row["id"])
+        status = _status(path, agent, check, row)
+        previous = out.setdefault(agent, {}).setdefault(check, status)
+        if previous != status:
+            raise VerdictFileError(f"{path}: {agent} {check} has conflicting statuses ({previous}, {status})")
     return out
 
 

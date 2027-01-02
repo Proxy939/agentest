@@ -1,0 +1,1 @@
+- **CLI:** Report conflicting verdicts for the same agent and check in versioned `agentest std diff` inputs.
