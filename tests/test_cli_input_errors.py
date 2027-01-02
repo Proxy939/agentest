@@ -155,6 +155,14 @@ def test_std_run_rejects_a_trailing_trace_path(capsys):
         assert "Traceback" not in captured.out + captured.err
 
 
+def test_std_catalog_rejects_directory_output(tmp_path, capsys):
+    code = main(["std", "catalog", "--format", "json", "--out", str(tmp_path)])
+
+    captured = _assert_clean_error(code, capsys, "could not write catalogue", str(tmp_path))
+    assert captured.out == ""
+    assert "could not write catalogue" in captured.err
+
+
 def test_std_diff_accepts_utf8_bom(tmp_path, capsys):
     verdicts = tmp_path / "v.json"
     assert main(["std", "run", "--otlp", str(TRACE), "--ids", "T1-001", "--json", str(verdicts)]) == 0

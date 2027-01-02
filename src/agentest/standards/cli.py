@@ -272,14 +272,6 @@ def _import(args) -> int:
     return 0
 
 
-def _write(args, text: str) -> None:
-    if args.out:
-        Path(args.out).write_text(text)
-    else:
-        print(text)
-
-
-
 def _diff(args) -> int:
     """Compare two saved ``std run --json`` files. Exit 1 with ``--fail-on-new-fail`` when something newly fails."""
     from agentest.standards.verdict_diff import VerdictFileError, diff_verdicts, load_verdicts, render_diff
@@ -449,7 +441,15 @@ def _cmd_std(args, cleanup: ExitStack) -> int:
     if args.action == "import":
         return _import(args)
     if args.action == "catalog":
-        _write(args, reports.catalog_csv() if args.format == "csv" else json.dumps(reports.catalog_rows(), indent=1, ensure_ascii=False))
+        text = reports.catalog_csv() if args.format == "csv" else json.dumps(reports.catalog_rows(), indent=1, ensure_ascii=False)
+        if args.out:
+            try:
+                Path(args.out).write_text(text)
+            except OSError as e:
+                print(f"std catalog: could not write catalogue to {args.out}: {e.strerror or e}", file=sys.stderr)
+                return 2
+        else:
+            print(text)
         return 0
     raw_ids = getattr(args, "ids", None)
     if args.action == "run" and raw_ids is not None and not any(item.strip() for item in raw_ids.split(",")):

@@ -1,0 +1,1 @@
+- **CLI:** Report filesystem errors when `agentest std catalog --out` cannot write its output.
