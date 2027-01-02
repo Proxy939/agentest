@@ -1,0 +1,1 @@
+- **CLI:** Report unreadable tools paths passed to `agentest std import --tools` without a traceback.

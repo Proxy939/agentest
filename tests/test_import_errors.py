@@ -134,6 +134,18 @@ def test_file_adapter_runtime_error_is_not_masked(tmp_path):
         raise AssertionError("adapter RuntimeError was masked")
 
 
+def test_import_cli_rejects_directory_tools_path(tmp_path, capsys):
+    source = _log(tmp_path, '{"probe":"p","trace":[]}\n')
+    tools = tmp_path / "tools"
+    tools.mkdir()
+
+    assert main(["std", "import", str(source), "--dialect", "events", "--tools", str(tools)]) == 2
+
+    output = capsys.readouterr().out
+    assert "could not read tools file" in output
+    assert str(tools) in output
+
+
 def test_import_cli_rejects_non_utf8_tools_file(tmp_path, capsys):
     source = _log(tmp_path, '{"probe":"p","trace":[]}\n')
     tools = tmp_path / "tools.json"
