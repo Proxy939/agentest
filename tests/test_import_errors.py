@@ -16,6 +16,14 @@ from agentest.standards import importers
 EVENTS = {"dialect": "events"}
 
 
+def test_import_cli_rejects_directory_native_log(tmp_path, capsys):
+    assert main(["std", "import", str(tmp_path), "--dialect", "events"]) == 2
+
+    output = capsys.readouterr().out
+    assert "could not read native log" in output
+    assert str(tmp_path) in output
+
+
 def _log(tmp_path: Path, text: str, name: str = "log.jsonl") -> Path:
     p = tmp_path / name
     p.write_text(text, encoding="utf-8")

@@ -1,0 +1,1 @@
+- **CLI:** Report unreadable native logs passed to `agentest std import` without a traceback.

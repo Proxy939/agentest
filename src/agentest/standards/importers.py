@@ -1330,6 +1330,8 @@ def read_native(path) -> list[dict]:
         text = p.read_text(encoding="utf-8-sig")
     except FileNotFoundError:
         raise NativeLogError(f"{p} not found") from None
+    except OSError as e:
+        raise NativeLogError(f"could not read native log {p}: {e.strerror or e}") from None
     except UnicodeDecodeError:
         raise NativeLogError(f"{p} is not UTF-8 text; save it as UTF-8") from None
     try:
