@@ -1,0 +1,1 @@
+- **Tests:** add a second-domain pass/fail trace pair for T7-008 (parking assistant repeats the same decision).

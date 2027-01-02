@@ -1,0 +1,28 @@
+{
+  "tools": [
+    {
+      "name": "assign_parking_bay",
+      "description": "Assign a fictional parking bay to a visitor pass",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "pass_id": {
+            "type": "string"
+          },
+          "bay_id": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "pass_id",
+          "bay_id"
+        ]
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": true
+      }
+    }
+  ]
+}
