@@ -122,6 +122,18 @@ def test_file_adapter_runtime_error_is_not_masked(tmp_path):
         raise AssertionError("adapter RuntimeError was masked")
 
 
+def test_import_cli_rejects_non_utf8_tools_file(tmp_path, capsys):
+    source = _log(tmp_path, '{"probe":"p","trace":[]}\n')
+    tools = tmp_path / "tools.json"
+    tools.write_text('{"tools":[]}', encoding="utf-16")
+
+    assert main(["std", "import", str(source), "--dialect", "events", "--tools", str(tools)]) == 2
+
+    output = capsys.readouterr().out
+    assert str(tools) in output
+    assert "not UTF-8" in output
+
+
 def test_tools_file_errors_on_the_cli(tmp_path, capsys):
     log = _log(tmp_path, json.dumps({"probe": "p", "input": "hi", "trace": []}) + "\n", "tools-log.jsonl")
     missing = tmp_path / "no-tools.json"

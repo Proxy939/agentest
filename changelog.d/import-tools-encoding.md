@@ -1,0 +1,1 @@
+- **CLI:** Report non-UTF-8 tools catalogues passed to `agentest std import --tools`.

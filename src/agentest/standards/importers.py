@@ -1297,6 +1297,8 @@ def is_write_from_tools(path) -> Any:
         text = p.read_text(encoding="utf-8-sig")
     except FileNotFoundError:
         raise NativeLogError(f"{p} not found") from None
+    except UnicodeDecodeError:
+        raise NativeLogError(f"{p} is not UTF-8 text; save it as UTF-8") from None
     try:
         tl = json.loads(text)
     except json.JSONDecodeError as e:
