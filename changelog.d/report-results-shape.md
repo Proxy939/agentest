@@ -1,0 +1,1 @@
+- **CLI:** Reject saved probe results with list-shaped verdicts instead of crashing in `agentest report`.

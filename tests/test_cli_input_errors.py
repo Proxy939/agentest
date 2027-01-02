@@ -71,6 +71,13 @@ def test_otlp_and_card_accept_utf8_bom(tmp_path, capsys):
     assert "Traceback" not in capsys.readouterr().out
 
 
+def test_report_rejects_list_shaped_results(tmp_path, capsys):
+    path = tmp_path / "results.json"
+    for saved in ('{"mode":"examples","results":[]}', '{"mode":"examples","results":{"desk":[]}}'):
+        path.write_text(saved, encoding="utf-8")
+        _assert_clean_error(main(["report", "--input", str(path)]), capsys, str(path), "not a saved")
+
+
 def test_report_rejects_unusable_results(tmp_path, capsys):
     missing_shape = tmp_path / "shape.json"
     missing_shape.write_text('{"foo": 1}\n', encoding="utf-8")

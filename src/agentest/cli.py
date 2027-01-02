@@ -565,8 +565,13 @@ def _cmd_report(args: argparse.Namespace) -> int:
     except UnicodeDecodeError:
         print(f"{src} is not UTF-8 text; save it as UTF-8", file=sys.stderr)
         return 2
-    if not isinstance(saved, dict) or "results" not in saved or "mode" not in saved:
-        print(f"{src} is not a saved `agentest run` results file (expected an object with results and mode). "
+    if (
+        not isinstance(saved, dict)
+        or "mode" not in saved
+        or not isinstance(saved.get("results"), dict)
+        or not all(isinstance(row, dict) for row in saved["results"].values())
+    ):
+        print(f"{src} is not a saved `agentest run` results file (expected mode and results keyed by agent and check). "
               "For a `std run --json` verdict file use: agentest std diff OLD.json NEW.json", file=sys.stderr)
         return 2
     try:
